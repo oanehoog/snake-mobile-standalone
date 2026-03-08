@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Snake Classic - Standalone</title>
+  <style>
+    :root {
+      --navy: #0d1b2a;
+      --navy2: #1a2d42;
+      --navy3: #243650;
+      --gold: #c9a84c;
+      --gold2: #e8c96b;
+      --text: #e8edf2;
+      --text-dim: #8a9bb0;
+      --card: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.08);
+      --lcd-bg: #a5c388;
+      --lcd-grid: #95b579;
+      --pixel-dark: #2f4028;
+      --pixel-mid: #4f6840;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--navy);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    .page {
+      max-width: 460px;
+      margin: 0 auto;
+      padding-bottom: 16px;
+    }
+
+    .page-header {
+      background: linear-gradient(135deg, var(--navy2), var(--navy3));
+      padding: calc(env(safe-area-inset-top) + 16px) 14px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-header h1 {
+      font-size: 1.32rem;
+      color: var(--gold);
+      letter-spacing: 0.02em;
+    }
+
+    .page-header p {
+      color: var(--text-dim);
+      margin-top: 2px;
+      font-size: 0.78rem;
+    }
+
+    .status-row {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .status-row span {
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-family: "Courier New", monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .section {
+      padding: 12px 14px 0;
+      display: grid;
+      gap: 9px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .card-gold {
+      border-color: rgba(201, 168, 76, 0.35);
+    }
+
+    .section-title {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      border: 2px solid rgba(47, 64, 40, 0.35);
+      background: var(--lcd-bg);
+      image-rendering: pixelated;
+    }
+
+    .controls-card {
+      display: grid;
+      gap: 9px;
+    }
+
+    .level-row,
+    .action-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .level-row {
+      grid-template-columns: 50px 1fr 50px;
+    }
+
+    .action-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .btn,
+    .key-btn {
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: linear-gradient(180deg, #8190ad, #5e6b85);
+      color: #f0f4ff;
+      padding: 10px 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn:active,
+    .key-btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: var(--navy);
+      border-color: rgba(201, 168, 76, 0.7);
+    }
+
+    .btn-primary:active {
+      background: var(--gold2);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .level-pill {
+      min-height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: "Courier New", monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .message-box {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      min-height: 40px;
+      text-align: center;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+      color: var(--text-dim);
+      font-size: 0.76rem;
+    }
+
+    .nokia-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .key-btn {
+      font-family: "Courier New", monospace;
+      font-size: 1rem;
+    }
+
+    .key-btn.steer {
+      border-color: rgba(201, 168, 76, 0.6);
+      box-shadow: inset 0 0 0 1px rgba(201, 168, 76, 0.16);
+    }
+
+    .key-btn.center {
+      background: linear-gradient(180deg, #94a2bc, #6b7790);
+    }
+
+    .keypad-help {
+      margin-top: 8px;
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <h1>Snake Classic</h1>
+      <p>Single file, no install, no backend</p>
+      <div class="status-row">
+        <span id="scoreLabel">SCORE 000</span>
+        <span id="highLabel">HI 000</span>
+        <span id="levelLabel">LVL 3</span>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="card card-gold">
+        <canvas id="gameCanvas" width="320" height="224" aria-label="Snake game area"></canvas>
+      </div>
+
+      <div class="card controls-card">
+        <div class="section-title">Game Controls</div>
+        <div class="level-row">
+          <button id="levelDown" class="btn btn-ghost" type="button">-</button>
+          <span id="levelValue" class="level-pill">LEVEL 3</span>
+          <button id="levelUp" class="btn btn-ghost" type="button">+</button>
+        </div>
+        <div class="action-row">
+          <button id="startBtn" class="btn btn-primary" type="button">Start</button>
+          <button id="pauseBtn" class="btn btn-ghost" type="button">Pause</button>
+          <button id="restartBtn" class="btn btn-ghost" type="button">Restart</button>
+        </div>
+        <div id="messageBox" class="message-box">Use keypad: 2/4/6/8 to steer</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Nokia Phone Buttons</div>
+        <div class="nokia-keypad">
+          <button class="key-btn" data-key="1" type="button">1</button>
+          <button class="key-btn steer" data-key="2" type="button">2</button>
+          <button class="key-btn" data-key="3" type="button">3</button>
+          <button class="key-btn steer" data-key="4" type="button">4</button>
+          <button class="key-btn center" data-key="5" type="button">5</button>
+          <button class="key-btn steer" data-key="6" type="button">6</button>
+          <button class="key-btn" data-key="7" type="button">7</button>
+          <button class="key-btn steer" data-key="8" type="button">8</button>
+          <button class="key-btn" data-key="9" type="button">9</button>
+          <button class="key-btn" data-key="*" type="button">*</button>
+          <button class="key-btn center" data-key="0" type="button">0</button>
+          <button class="key-btn" data-key="#" type="button">#</button>
+        </div>
+        <p class="keypad-help">2/4/6/8 steer | 5 start/pause | 0 restart | # menu | 1/* level down | 3/9 level up</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const GRID_W = 20;
+      const GRID_H = 14;
+      const CELL = 16;
+      const STORAGE_KEY = "snake_standalone_v1";
+
+      const DARK = "#2f4028";
+      const MID = "#4f6840";
+      const LCD_BG = "#a5c388";
+      const LCD_GRID = "#95b579";
+      const OVERLAY = "rgba(213, 232, 193, 0.88)";
+
+      const refs = {
+        canvas: document.getElementById("gameCanvas"),
+        scoreLabel: document.getElementById("scoreLabel"),
+        highLabel: document.getElementById("highLabel"),
+        levelLabel: document.getElementById("levelLabel"),
+        levelValue: document.getElementById("levelValue"),
+        messageBox: document.getElementById("messageBox"),
+        levelDown: document.getElementById("levelDown"),
+        levelUp: document.getElementById("levelUp"),
+        startBtn: document.getElementById("startBtn"),
+        pauseBtn: document.getElementById("pauseBtn"),
+        restartBtn: document.getElementById("restartBtn"),
+        keyButtons: document.querySelectorAll(".key-btn"),
+      };
+
+      const ctx = refs.canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const state = {
+        mode: "menu",
+        level: 3,
+        score: 0,
+        snake: [],
+        direction: { x: 1, y: 0 },
+        nextDirection: { x: 1, y: 0 },
+        food: null,
+        highScores: loadHighScores(),
+        stepMs: 0,
+        lastTickMs: 0,
+      };
+
+      function levelKey(level) {
+        return "level_" + level;
+      }
+
+      function pad3(value) {
+        return String(value).padStart(3, "0");
+      }
+
+      function clampLevel(value) {
+        return Math.min(9, Math.max(1, value));
+      }
+
+      function parseScore(raw) {
+        const n = parseInt(raw, 10);
+        if (isNaN(n)) {
+          return 0;
+        }
+        return Math.max(0, n);
+      }
+
+      function defaultScores() {
+        const out = {};
+        for (let level = 1; level <= 9; level += 1) {
+          out[levelKey(level)] = 0;
+        }
+        return out;
+      }
+
+      function loadHighScores() {
+        const scores = defaultScores();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return scores;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") {
+            return scores;
+          }
+          for (let level = 1; level <= 9; level += 1) {
+            scores[levelKey(level)] = parseScore(parsed[levelKey(level)]);
+          }
+          return scores;
+        } catch (_err) {
+          return scores;
+        }
+      }
+
+      function saveHighScores() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.highScores));
+        } catch (_err) {
+          // Some mobile browsers restrict file-local storage; ignore safely.
+        }
+      }
+
+      function getHighScore(level) {
+        return state.highScores[levelKey(level)] || 0;
+      }
+
+      function levelSpeedMs(level) {
+        return Math.max(70, 260 - level * 20);
+      }
+
+      function setMessage(text) {
+        refs.messageBox.textContent = text;
+      }
+
+      function updateHud() {
+        refs.scoreLabel.textContent = "SCORE " + pad3(state.score);
+        refs.highLabel.textContent = "HI " + pad3(getHighScore(state.level));
+        refs.levelLabel.textContent = "LVL " + state.level;
+        refs.levelValue.textContent = "LEVEL " + state.level;
+      }
+
+      function updateButtonStates() {
+        const inRound = state.mode === "playing" || state.mode === "paused";
+        refs.levelDown.disabled = inRound;
+        refs.levelUp.disabled = inRound;
+        refs.pauseBtn.disabled = state.mode === "menu" || state.mode === "gameover";
+        refs.pauseBtn.textContent = state.mode === "paused" ? "Resume" : "Pause";
+      }
+
+      function randomFood() {
+        const occupied = new Set(state.snake.map((s) => s.x + "," + s.y));
+        const free = [];
+        for (let x = 0; x < GRID_W; x += 1) {
+          for (let y = 0; y < GRID_H; y += 1) {
+            const key = x + "," + y;
+            if (!occupied.has(key)) {
+              free.push({ x, y });
+            }
+          }
+        }
+        if (!free.length) {
+          return null;
+        }
+        return free[Math.floor(Math.random() * free.length)];
+      }
+
+      function resetRound() {
+        const sx = Math.floor(GRID_W / 2);
+        const sy = Math.floor(GRID_H / 2);
+        state.snake = [
+          { x: sx, y: sy },
+          { x: sx - 1, y: sy },
+          { x: sx - 2, y: sy },
+        ];
+        state.direction = { x: 1, y: 0 };
+        state.nextDirection = { x: 1, y: 0 };
+        state.food = randomFood();
+        state.score = 0;
+        state.stepMs = levelSpeedMs(state.level);
+        state.lastTickMs = performance.now();
+      }
+
+      function startRound() {
+        resetRound();
+        state.mode = "playing";
+        setMessage("Running - keypad 2/4/6/8");
+        updateHud();
+        updateButtonStates();
+      }
+
+      function toMenu() {
+        state.mode = "menu";
+        setMessage("Choose level then press Start");
+        updateHud();
+        updateButtonStates();
+      }
+
+      function finalizeScoreIfNeeded() {
+        const key = levelKey(state.level);
+        const current = state.highScores[key] || 0;
+        if (state.score > current) {
+          state.highScores[key] = state.score;
+          saveHighScores();
+          return true;
+        }
+        return false;
+      }
+
+      function gameOver(message) {
+        const isRecord = finalizeScoreIfNeeded();
+        state.mode = "gameover";
+        setMessage(isRecord ? message + " - New high score" : message);
+        updateHud();
+        updateButtonStates();
+      }
+
+      function setDirection(dx, dy) {
+        if (state.mode !== "playing") {
+          return;
+        }
+        if (dx === -state.direction.x && dy === -state.direction.y) {
+          return;
+        }
+        state.nextDirection = { x: dx, y: dy };
+      }
+
+      function stepGame() {
+        state.direction = { x: state.nextDirection.x, y: state.nextDirection.y };
+
+        const head = state.snake[0];
+        const nextHead = {
+          x: (head.x + state.direction.x + GRID_W) % GRID_W,
+          y: (head.y + state.direction.y + GRID_H) % GRID_H,
+        };
+
+        const isEating = state.food && nextHead.x === state.food.x && nextHead.y === state.food.y;
+        const bodyToCheck = isEating ? state.snake : state.snake.slice(0, -1);
+        const hitSelf = bodyToCheck.some((s) => s.x === nextHead.x && s.y === nextHead.y);
+        if (hitSelf) {
+          gameOver("Game over - Score " + pad3(state.score));
+          return;
+        }
+
+        state.snake.unshift(nextHead);
+        if (isEating) {
+          state.score += 1;
+          state.food = randomFood();
+          if (!state.food) {
+            gameOver("You win - Score " + pad3(state.score));
+            return;
+          }
+        } else {
+          state.snake.pop();
+        }
+
+        updateHud();
+      }
+
+      function drawGrid() {
+        ctx.fillStyle = LCD_BG;
+        ctx.fillRect(0, 0, refs.canvas.width, refs.canvas.height);
+
+        ctx.strokeStyle = LCD_GRID;
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= GRID_W; x += 1) {
+          const px = x * CELL + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, refs.canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= GRID_H; y += 1) {
+          const py = y * CELL + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(refs.canvas.width, py);
+          ctx.stroke();
+        }
+      }
+
+      function drawSnake() {
+        for (let i = 0; i < state.snake.length; i += 1) {
+          const s = state.snake[i];
+          ctx.fillStyle = i === 0 ? DARK : MID;
+          ctx.fillRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 3, CELL - 3);
+        }
+      }
+
+      function drawFood() {
+        if (!state.food) {
+          return;
+        }
+        const px = state.food.x * CELL;
+        const py = state.food.y * CELL;
+        ctx.fillStyle = DARK;
+        ctx.fillRect(px + 5, py + 5, CELL - 10, CELL - 10);
+        ctx.fillRect(px + 2, py + Math.floor(CELL / 2), CELL - 4, 1);
+        ctx.fillRect(px + Math.floor(CELL / 2), py + 2, 1, CELL - 4);
+      }
+
+      function drawCenteredText(text, y, size) {
+        ctx.fillStyle = DARK;
+        ctx.font = "bold " + size + "px Courier New, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, refs.canvas.width / 2, y);
+      }
+
+      function drawOverlay(title, subtitle) {
+        ctx.fillStyle = OVERLAY;
+        ctx.fillRect(30, 62, refs.canvas.width - 60, refs.canvas.height - 124);
+        ctx.strokeStyle = DARK;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(30, 62, refs.canvas.width - 60, refs.canvas.height - 124);
+        drawCenteredText(title, refs.canvas.height / 2 - 24, 23);
+        drawCenteredText(subtitle, refs.canvas.height / 2 + 14, 14);
+      }
+
+      function render() {
+        drawGrid();
+        drawFood();
+        drawSnake();
+
+        if (state.mode === "menu") {
+          drawOverlay("SNAKE II", "Press Start / 5");
+        } else if (state.mode === "paused") {
+          drawOverlay("PAUSED", "Press Pause / 5");
+        } else if (state.mode === "gameover") {
+          drawOverlay("GAME OVER", "Press Restart / 0");
+        }
+      }
+
+      function loop(nowMs) {
+        if (state.mode === "playing" && nowMs - state.lastTickMs >= state.stepMs) {
+          state.lastTickMs = nowMs;
+          stepGame();
+        }
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function updateLevel(delta) {
+        if (state.mode === "playing" || state.mode === "paused") {
+          return;
+        }
+        state.level = clampLevel(state.level + delta);
+        updateHud();
+      }
+
+      function togglePause() {
+        if (state.mode === "playing") {
+          state.mode = "paused";
+          setMessage("Paused");
+          updateButtonStates();
+        } else if (state.mode === "paused") {
+          state.mode = "playing";
+          state.lastTickMs = performance.now();
+          setMessage("Running - keypad 2/4/6/8");
+          updateButtonStates();
+        }
+      }
+
+      function handleDirectionName(name) {
+        if (name === "up") {
+          setDirection(0, -1);
+        } else if (name === "down") {
+          setDirection(0, 1);
+        } else if (name === "left") {
+          setDirection(-1, 0);
+        } else if (name === "right") {
+          setDirection(1, 0);
+        }
+      }
+
+      function handleKeypadInput(key) {
+        if (key === "2") {
+          handleDirectionName("up");
+          return;
+        }
+        if (key === "8") {
+          handleDirectionName("down");
+          return;
+        }
+        if (key === "4") {
+          handleDirectionName("left");
+          return;
+        }
+        if (key === "6") {
+          handleDirectionName("right");
+          return;
+        }
+        if (key === "5") {
+          if (state.mode === "playing" || state.mode === "paused") {
+            togglePause();
+          } else {
+            startRound();
+          }
+          return;
+        }
+        if (key === "0") {
+          startRound();
+          return;
+        }
+        if (key === "#") {
+          toMenu();
+          return;
+        }
+        if ((key === "1" || key === "*") && state.mode !== "playing" && state.mode !== "paused") {
+          updateLevel(-1);
+          return;
+        }
+        if ((key === "3" || key === "9") && state.mode !== "playing" && state.mode !== "paused") {
+          updateLevel(1);
+        }
+      }
+
+      refs.levelDown.addEventListener("click", function () {
+        updateLevel(-1);
+      });
+      refs.levelUp.addEventListener("click", function () {
+        updateLevel(1);
+      });
+      refs.startBtn.addEventListener("click", function () {
+        startRound();
+      });
+      refs.pauseBtn.addEventListener("click", function () {
+        togglePause();
+      });
+      refs.restartBtn.addEventListener("click", function () {
+        startRound();
+      });
+
+      refs.keyButtons.forEach(function (button) {
+        button.addEventListener("pointerdown", function (event) {
+          event.preventDefault();
+          handleKeypadInput(button.dataset.key);
+        });
+      });
+
+      window.addEventListener("keydown", function (event) {
+        const key = event.key.toLowerCase();
+        if (
+          key === "arrowup" ||
+          key === "arrowdown" ||
+          key === "arrowleft" ||
+          key === "arrowright" ||
+          key === " "
+        ) {
+          event.preventDefault();
+        }
+
+        if (["2", "4", "6", "8", "5", "0", "*", "#", "1", "3", "9"].includes(key)) {
+          handleKeypadInput(key);
+          return;
+        }
+
+        if (key === "arrowup" || key === "w") {
+          handleDirectionName("up");
+        } else if (key === "arrowdown" || key === "s") {
+          handleDirectionName("down");
+        } else if (key === "arrowleft" || key === "a") {
+          handleDirectionName("left");
+        } else if (key === "arrowright" || key === "d") {
+          handleDirectionName("right");
+        } else if (key === "enter") {
+          if (state.mode === "menu" || state.mode === "gameover") {
+            startRound();
+          } else if (state.mode === "paused") {
+            togglePause();
+          }
+        } else if (key === "p") {
+          togglePause();
+        } else if (key === "r") {
+          startRound();
+        } else if (key === "m") {
+          toMenu();
+        }
+      });
+
+      updateHud();
+      updateButtonStates();
+      setMessage("Use keypad: 2/4/6/8 to steer");
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
